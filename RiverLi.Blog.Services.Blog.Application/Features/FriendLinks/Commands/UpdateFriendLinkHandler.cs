@@ -22,8 +22,15 @@ public class UpdateFriendLinkHandler : IRequestHandler<UpdateFriendLinkCommand, 
         var link = await _repository.GetByIdAsync(request.Id, cancellationToken);
         if (link == null) return Result.FailResult("友链不存在");
 
+        // Group: null 不修改现有分组，空字符串清空，其余去空白后落库（上限与列宽一致）
+        var group = request.Group == null
+            ? link.GroupName
+            : (string.IsNullOrWhiteSpace(request.Group) ? null : request.Group.Trim());
+        if (group is { Length: > 50 })
+            return Result.FailResult("友链分组不超过 50 字", 400);
+
         link.Update(request.SiteName, request.SiteDescription, request.Url,
-            request.AvatarUrl, request.Owner, request.RssUrl);
+            request.AvatarUrl, request.Owner, request.RssUrl, group);
 
         await _repository.UpdateAsync(link, cancellationToken);
         await _repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);

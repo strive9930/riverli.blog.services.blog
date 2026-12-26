@@ -24,17 +24,17 @@ public class MessageController : BaseApiController
         return result.Success ? Ok(result) : BadRequest(result.Message);
     }
 
-    /// <summary>公开：提交留言</summary>
+    /// <summary>公开：提交留言（落库待审核；限流 429）</summary>
     [AllowAnonymous]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateMessageCommand command)
     {
         var result = await _mediator.Send(command);
-        return result.Success ? Ok(result) : BadRequest(result.Message);
+        return result.Success ? Ok(result) : StatusCode(result.Code, result.Message);
     }
 
     /// <summary>后台：获取所有留言</summary>
-    [AllowAnonymous] // TODO: 临时放开，后续改为 [Authorize]
+    [Authorize]
     [HttpGet("admin")]
     public async Task<IActionResult> GetAdmin([FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 20)
     {

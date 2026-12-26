@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using RiverLi.Blog.Services.Blog.Domain.Aggregates;
+using RiverLi.Blog.Services.Blog.Domain.Enum;
 using RiverLi.DDD.Core.Application.Common.Models;
 using RiverLi.DDD.Core.Domain.Repositories;
 
@@ -24,7 +25,9 @@ public class ToggleArticleLikeHandler : IRequestHandler<ToggleArticleLikeCommand
     public async Task<Result<bool>> Handle(ToggleArticleLikeCommand request, CancellationToken cancellationToken)
     {
         var article = await _articleRepo.GetByIdAsync(request.ArticleId, cancellationToken);
-        if (article == null) return Result<bool>.FailResult("文章不存在");
+        // 非已发布文章不对外暴露存在性，点赞一律拒绝
+        if (article == null || article.IsDeleted || article.Status != ArticleStatus.Published)
+            return Result<bool>.FailResult("文章不存在");
 
         var existing = await _likeRepo.AsQueryable()
             .FirstOrDefaultAsync(l => l.ArticleId == request.ArticleId && l.UserId == request.UserId, cancellationToken);

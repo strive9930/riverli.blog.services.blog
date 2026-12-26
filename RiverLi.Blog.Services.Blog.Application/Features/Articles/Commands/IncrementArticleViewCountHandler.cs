@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
 using RiverLi.Blog.Services.Blog.Domain.Aggregates;
+using RiverLi.Blog.Services.Blog.Domain.Enum;
 using RiverLi.DDD.Core.Application.Common.Models;
 using RiverLi.DDD.Core.Domain.Repositories;
 
@@ -17,7 +18,9 @@ public class IncrementArticleViewCountHandler : IRequestHandler<IncrementArticle
     public async Task<Result> Handle(IncrementArticleViewCountCommand request, CancellationToken cancellationToken)
     {
         var article = await _repository.GetByIdAsync(request.Id, cancellationToken);
-        if (article == null) return Result.FailResult("文章不存在");
+        // 非已发布文章不对外暴露存在性，阅读量一律拒绝递增
+        if (article == null || article.IsDeleted || article.Status != ArticleStatus.Published)
+            return Result.FailResult("文章不存在");
 
         article.IncrementViewCount();
         await _repository.UnitOfWork.SaveEntitiesAsync(cancellationToken);

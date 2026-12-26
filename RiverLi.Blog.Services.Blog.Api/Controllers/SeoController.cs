@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RiverLi.Blog.Services.Blog.Domain.Aggregates;
@@ -11,6 +12,7 @@ using RiverLi.DDD.Core.Domain.Repositories;
 
 namespace RiverLi.Blog.Services.Blog.Api.Controllers;
 
+[AllowAnonymous]
 [ApiController]
 [Route("api/blog/[controller]")]
 public class SeoController : ControllerBase
@@ -78,15 +80,15 @@ public class SeoController : ControllerBase
         // 首页
         sb.AppendLine("<url>");
         sb.AppendLine($"<loc>{baseUrl}</loc>");
-        sb.AppendLine($"<changefreq>daily</changefreq>");
-        sb.AppendLine($"<priority>1.0</priority>");
+        sb.AppendLine("<changefreq>daily</changefreq>");
+        sb.AppendLine("<priority>1.0</priority>");
         sb.AppendLine("</url>");
 
         // 友链页
         sb.AppendLine("<url>");
         sb.AppendLine($"<loc>{baseUrl}/friend</loc>");
-        sb.AppendLine($"<changefreq>weekly</changefreq>");
-        sb.AppendLine($"<priority>0.7</priority>");
+        sb.AppendLine("<changefreq>weekly</changefreq>");
+        sb.AppendLine("<priority>0.7</priority>");
         sb.AppendLine("</url>");
 
         // 文章页
@@ -95,8 +97,8 @@ public class SeoController : ControllerBase
             sb.AppendLine("<url>");
             sb.AppendLine($"<loc>{baseUrl}/article/{a.Slug}</loc>");
             sb.AppendLine($"<lastmod>{a.CreateTime:yyyy-MM-ddTHH:mm:ss.fffZ}</lastmod>");
-            sb.AppendLine($"<changefreq>weekly</changefreq>");
-            sb.AppendLine($"<priority>0.9</priority>");
+            sb.AppendLine("<changefreq>weekly</changefreq>");
+            sb.AppendLine("<priority>0.9</priority>");
             sb.AppendLine("</url>");
         }
 

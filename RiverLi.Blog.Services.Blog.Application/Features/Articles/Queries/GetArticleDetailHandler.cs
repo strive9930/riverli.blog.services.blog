@@ -1,11 +1,15 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using RiverLi.Blog.Services.Blog.Application.Common;
 using RiverLi.Blog.Services.Blog.Application.Common.Dto;
 using RiverLi.Blog.Services.Blog.Domain.Aggregates;
+using RiverLi.Blog.Services.Blog.Domain.Enum;
+using RiverLi.DDD.Core.Application.Common.Interfaces;
 using RiverLi.DDD.Core.Application.Common.Models;
 using RiverLi.DDD.Core.Domain.Repositories;
 
@@ -15,16 +19,21 @@ public class GetArticleDetailHandler : IRequestHandler<GetArticleDetailQuery, Re
 {
     private readonly IRepository<Article, Guid> _repository;
     private readonly IMemoryCache _cache;
+    private readonly ICurrentUser _currentUser;
+    private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public GetArticleDetailHandler(IRepository<Article, Guid> repository, IMemoryCache cache)
+    public GetArticleDetailHandler(IRepository<Article, Guid> repository, IMemoryCache cache, ICurrentUser currentUser, IHttpContextAccessor httpContextAccessor)
     {
         _repository = repository;
         _cache = cache;
+        _currentUser = currentUser;
+        _httpContextAccessor = httpContextAccessor;
     }
 
     public async Task<Result<ArticleDetailDto>> Handle(GetArticleDetailQuery request, CancellationToken cancellationToken)
     {
-        var cacheKey = $"article_detail_{request.Id}";
+        var canViewUnpublished = ArticleAccessPolicy.CanViewUnpublished(_currentUser, _httpContextAccessor);
+        var cacheKey = $"article_detail_{request.Id}_{canViewUnpublished}";
 
         // TODO: 缓存暂时关闭
         // if (_cache.TryGetValue<ArticleDetailDto>(cacheKey, out var cached))
@@ -32,7 +41,8 @@ public class GetArticleDetailHandler : IRequestHandler<GetArticleDetailQuery, Re
 
         var article = await _repository
             .AsQueryable()
-            .Where(a => !a.IsDeleted && a.Id == request.Id)
+            .Where(a => !a.IsDeleted && a.Id == request.Id
+                && (canViewUnpublished || a.Status == ArticleStatus.Published))
             .Select(a => new ArticleDetailDto(
                 a.Id, a.Title, a.Slug, a.Content, a.Summary, a.CoverUrl,
                 a.AuthorId, a.AuthorName, a.Status.ToString(),

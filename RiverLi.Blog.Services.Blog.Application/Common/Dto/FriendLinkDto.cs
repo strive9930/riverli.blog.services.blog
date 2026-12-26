@@ -13,5 +13,6 @@ public record FriendLinkDto(
     string Status,
     int SortOrder,
     bool IsTop,
-    DateTime CreatedTime
+    DateTime CreatedTime,
+    string? Group = null
 );

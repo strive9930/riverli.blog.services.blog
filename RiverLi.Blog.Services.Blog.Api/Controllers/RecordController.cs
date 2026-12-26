@@ -18,14 +18,14 @@ public class RecordController : BaseApiController
     /// <summary>公开：获取公开动态列表</summary>
     [AllowAnonymous]
     [HttpGet("page")]
-    public async Task<IActionResult> GetPublic([FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 20)
+    public async Task<IActionResult> GetPublic([FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 20, [FromQuery] string? keyword = null)
     {
-        var result = await _mediator.Send(new GetRecordPageQuery(pageIndex, pageSize, AdminView: false));
+        var result = await _mediator.Send(new GetRecordPageQuery(pageIndex, pageSize, AdminView: false, Keyword: keyword));
         return result.Success ? Ok(result) : BadRequest(result.Message);
     }
 
     /// <summary>后台：获取所有动态（含私密）</summary>
-    [AllowAnonymous] // TODO: 临时放开，后续改为 [Authorize]
+    [Authorize]
     [HttpGet("admin/page")]
     public async Task<IActionResult> GetAdmin([FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 20)
     {
@@ -34,7 +34,7 @@ public class RecordController : BaseApiController
     }
 
     /// <summary>发布动态（需登录）</summary>
-    [AllowAnonymous] // TODO: 临时放开，后续改为 [Authorize]
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateRecordCommand command)
     {

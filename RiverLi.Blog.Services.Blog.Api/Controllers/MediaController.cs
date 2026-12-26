@@ -12,6 +12,13 @@ using RiverLi.DDD.Core.Application.Common.Models;
 
 namespace RiverLi.Blog.Services.Blog.Api.Controllers
 {
+    /// <summary>
+    /// 【已弃用，2026-12-27 媒体归属决策】file 服务为唯一上传入口
+    /// （POST /api/file/file/upload-image、/api/file/file/upload，含类型白名单与所有者校验）。
+    /// 本控制器仅保留兼容存量媒体数据的分页/删除，新功能禁止再经此上传、禁止与 file 双写；
+    /// 文章封面/相册等只存 file 服务返回的 URL。存量数据迁移完成后整体移除。
+    /// </summary>
+    [Obsolete("媒体上传已统一到 file 服务（/api/file/file/upload-image）；本接口仅兼容存量，禁止新接入/双写。")]
     [Authorize]
     [ApiController]
     [Route("api/blog/[controller]")]

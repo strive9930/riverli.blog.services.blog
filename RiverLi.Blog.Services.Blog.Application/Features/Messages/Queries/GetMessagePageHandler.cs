@@ -27,21 +27,26 @@ public class GetMessagePageHandler : IRequestHandler<GetMessagePageQuery, PagedR
 
     public async Task<PagedResult<MessageDto>> Handle(GetMessagePageQuery request, CancellationToken cancellationToken)
     {
-        var query = _repository.AsQueryable();
+        var pageIndex = System.Math.Max(1, request.PageIndex);
+        var pageSize = System.Math.Clamp(request.PageSize, 1, 100);
+        var query = _repository.AsQueryable().Where(m => !m.IsDeleted);
         var isAdmin = _currentUser.IsAuthenticated && _currentUser.IsInRole("Admin");
+        var adminView = request.AdminView && isAdmin;
 
-        if (!request.AdminView && !isAdmin)
-            query = query.Where(m => m.Status == CommentStatus.Approved);
+        // 仅 Admin 的后台视图可看未审核；其余一律只看已审核
+        if (!adminView)
+            query = query.Where(m => m.Status == CommentStatus.Approved); 
 
         var totalCount = await query.CountAsync(cancellationToken);
 
         var items = await query
             .OrderByDescending(m => m.CreateTime)
-            .Skip((request.PageIndex - 1) * request.PageSize)
-            .Take(request.PageSize)
-            .Select(m => new MessageDto(m.Id, m.Nickname, m.Content, m.Contact, m.Status.ToString(), m.CreateTime))
+            .Skip((pageIndex - 1) * pageSize)
+            .Take(pageSize)
+            // 联系方式仅后台视图可见，公开接口不暴露访客联系方式
+            .Select(m => new MessageDto(m.Id, m.Nickname, m.Content, adminView ? m.Contact : null, m.Status.ToString(), m.CreateTime))
             .ToListAsync(cancellationToken);
 
-        return PagedResult<MessageDto>.SuccessResult(items, totalCount, request.PageIndex, request.PageSize);
+        return PagedResult<MessageDto>.SuccessResult(items, totalCount, pageIndex, pageSize);
     }
 }

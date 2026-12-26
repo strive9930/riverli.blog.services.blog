@@ -1,4 +1,4 @@
-﻿
+using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,7 +19,7 @@ namespace RiverLi.Blog.Services.Blog.Api.Controllers
             _mediator = mediator;
         }
 
-        /// <summary>公开：分页查询文章列表（仅返回已发布）</summary>
+        /// <summary>公开：分页查询文章列表（非特权仅返回已发布）</summary>
         [AllowAnonymous]
         [HttpGet("page")]
         public async Task<IActionResult> GetPage([FromQuery] GetArticlePageQuery query)
@@ -44,6 +44,15 @@ namespace RiverLi.Blog.Services.Blog.Api.Controllers
         {
             var result = await _mediator.Send(new GetArticleBySlugQuery(slug));
             return result.Success ? Ok(result) : BadRequest(result.Message);
+        }
+
+        /// <summary>公开：上一篇（更早）/下一篇（更新），仅已发布</summary>
+        [AllowAnonymous]
+        [HttpGet("{id:guid}/neighbors")]
+        public async Task<IActionResult> GetNeighbors(Guid id)
+        {
+            var result = await _mediator.Send(new GetArticleNeighborsQuery(id));
+            return result.Success ? Ok(result) : StatusCode(result.Code, result.Message);
         }
 
         /// <summary>公开：递增文章阅读量</summary>
@@ -76,11 +85,12 @@ namespace RiverLi.Blog.Services.Blog.Api.Controllers
         /// <summary>公开：点赞/取消点赞</summary>
         [AllowAnonymous]
         [HttpPost("{id:guid}/like")]
-        public async Task<IActionResult> ToggleLike(Guid id, [FromQuery] string userId)
+        public async Task<IActionResult> ToggleLike(Guid id, [FromQuery] string? userId)
         {
-            if (string.IsNullOrWhiteSpace(userId))
+            var resolvedUserId = ResolveLikeUserId(userId);
+            if (string.IsNullOrWhiteSpace(resolvedUserId))
                 return BadRequest("userId 不能为空");
-            var result = await _mediator.Send(new ToggleArticleLikeCommand(id, userId));
+            var result = await _mediator.Send(new ToggleArticleLikeCommand(id, resolvedUserId));
             return result.Success ? Ok(result) : BadRequest(result.Message);
         }
 
@@ -96,12 +106,33 @@ namespace RiverLi.Blog.Services.Blog.Api.Controllers
         /// <summary>公开：检查用户是否已点赞</summary>
         [AllowAnonymous]
         [HttpGet("{id:guid}/liked")]
-        public async Task<IActionResult> CheckLiked(Guid id, [FromQuery] string userId)
+        public async Task<IActionResult> CheckLiked(Guid id, [FromQuery] string? userId)
         {
-            if (string.IsNullOrWhiteSpace(userId))
+            var resolvedUserId = ResolveLikeUserId(userId);
+            if (string.IsNullOrWhiteSpace(resolvedUserId))
                 return BadRequest("userId 不能为空");
-            var result = await _mediator.Send(new CheckUserLikedQuery(id, userId));
+            var result = await _mediator.Send(new CheckUserLikedQuery(id, resolvedUserId));
             return result.Success ? Ok(result) : BadRequest(result.Message);
+        }
+
+        /// <summary>
+        /// 点赞身份解析：已登录一律用 JWT 用户 ID（忽略前端传入，防伪造）；
+        /// 匿名加 anon: 命名空间，无法冒充已登录用户的点赞记录。
+        /// </summary>
+        private string? ResolveLikeUserId(string? userId)
+        {
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                var claimUserId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+                    ?? User.FindFirstValue("sub")
+                    ?? User.FindFirstValue("id");
+                if (!string.IsNullOrWhiteSpace(claimUserId))
+                    return claimUserId.Trim();
+            }
+
+            if (string.IsNullOrWhiteSpace(userId))
+                return null;
+            return $"anon:{userId.Trim()}";
         }
 
         /// <summary>发布新文章（需登录）</summary>

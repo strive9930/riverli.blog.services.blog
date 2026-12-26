@@ -28,7 +28,7 @@ public class FriendLinkController : BaseApiController
     }
 
     /// <summary>后台：获取所有友链（含待审核）</summary>
-    [AllowAnonymous] // TODO: 临时放开，后续改为 [Authorize]
+    [Authorize]
     [HttpGet("admin/page")]
     public async Task<IActionResult> GetAdmin([FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 20)
     {
@@ -36,13 +36,13 @@ public class FriendLinkController : BaseApiController
         return result.Success ? Ok(result) : BadRequest(result.Message);
     }
 
-    /// <summary>申请友链（公开）</summary>
+    /// <summary>申请友链（公开，落库待审核；重复申请 409、限流 429）</summary>
     [AllowAnonymous]
     [HttpPost]
     public async Task<IActionResult> Apply([FromBody] CreateFriendLinkCommand command)
     {
         var result = await _mediator.Send(command);
-        return result.Success ? Ok(result) : BadRequest(result.Message);
+        return result.Success ? Ok(result) : StatusCode(result.Code, result.Message);
     }
 
     /// <summary>修改友链信息（需登录）</summary>

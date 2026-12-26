@@ -1,0 +1,32 @@
+# Blog 服务 CI：构建解决方案 + 运行自动化测试。
+# 说明：RiverLi.* 共享包若来自私有 NuGet 源，需在仓库 Secrets 配置源地址/凭据
+# 并在此添加 nuget.config 或 dotnet nuget add source 步骤；本文件不含任何真实凭据。
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Restore
+        run: dotnet restore RiverLi.Blog.Services.Blog.sln
+
+      - name: Build
+        run: dotnet build RiverLi.Blog.Services.Blog.sln --no-restore --nologo
+
+      - name: Test
+        run: dotnet test tests/RiverLi.Blog.Services.Blog.Tests/RiverLi.Blog.Services.Blog.Tests.csproj --nologo

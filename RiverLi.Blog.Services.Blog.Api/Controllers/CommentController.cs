@@ -42,13 +42,13 @@ namespace RiverLi.Blog.Services.Blog.Api.Controllers
             return result.Success ? Ok(result) : BadRequest(result.Message);
         }
 
-        /// <summary>读者提交评论 (前台接口，需登录)</summary>
+        /// <summary>读者提交评论 (前台接口，需登录，落库待审核；限流 429)</summary>
         [Authorize]
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateCommentCommand command)
         {
             var result = await _mediator.Send(command);
-            return result.Success ? Ok(result) : BadRequest(result.Message);
+            return result.Success ? Ok(result) : StatusCode(result.Code, result.Message);
         }
 
         /// <summary>审核评论 - 通过/拒绝（需登录）</summary>

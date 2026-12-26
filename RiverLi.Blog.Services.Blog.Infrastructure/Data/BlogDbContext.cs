@@ -29,6 +29,11 @@ public class BlogDbContext : RiverDbContext
     public DbSet<Message> Messages => Set<Message>();
     public DbSet<Record> Records => Set<Record>();
     public DbSet<ArticleLike> ArticleLikes => Set<ArticleLike>();
+    public DbSet<FishpondItem> FishpondItems => Set<FishpondItem>();
+    public DbSet<Milestone> Milestones => Set<Milestone>();
+    public DbSet<StaticPage> StaticPages => Set<StaticPage>();
+    public DbSet<Album> Albums => Set<Album>();
+    public DbSet<AlbumPhoto> AlbumPhotos => Set<AlbumPhoto>();
 
     public BlogDbContext(
         DbContextOptions<BlogDbContext> options,

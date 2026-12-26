@@ -16,11 +16,13 @@ public class FriendLinkConfiguration : IEntityTypeConfiguration<FriendLink>
         builder.Property(x => x.AvatarUrl).HasMaxLength(1000);
         builder.Property(x => x.Owner).IsRequired().HasMaxLength(50);
         builder.Property(x => x.RssUrl).HasMaxLength(500);
+        builder.Property(x => x.GroupName).HasMaxLength(50);
 
         builder.Property(x => x.Status)
             .HasConversion<string>()
             .HasMaxLength(20);
 
+        builder.HasIndex(x => x.GroupName);
         builder.HasIndex(x => x.Status);
         builder.HasIndex(x => x.SortOrder);
     }
